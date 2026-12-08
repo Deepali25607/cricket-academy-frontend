@@ -7,6 +7,8 @@ import { useToast } from '../lib/toast.jsx'
 import { CATS, PLAYING_ROLE, ago, fileSize } from '../lib/format.js'
 import { Empty, ErrorBox, Modal, PageHead, Spinner } from '../components/ui.jsx'
 import Roles from '../components/Roles.jsx'
+import { SubscriptionCard } from '../components/Subscription.jsx'
+import { can, hasFeature } from '../lib/perm.js'
 
 const ROLE_ROWS = [['default', 'Default'], ...Object.entries(PLAYING_ROLE)]
 const CAT_KEYS = ['batting', 'bowling', 'fielding', 'discipline']
@@ -107,11 +109,11 @@ function Backups({ schedule, setSchedule }) {
       <p className="tiny muted" style={{ padding: '6px 20px 0', margin: 0 }}>
         A backup is taken automatically every day. Download one regularly and keep it off this server. Videos are stored separately and are not in these backups.
       </p>
-      <div className="row wrap small" style={{ padding: '10px 20px 4px', gap: 6 }}>
+      {schedule && <div className="row wrap small" style={{ padding: '10px 20px 4px', gap: 6 }}>
         Daily backup from <NumberInput label="Backup hour" max={23} value={schedule.hour} onChange={(v) => setSchedule({ hour: v })} />:00 · keep the last
         <NumberInput label="Daily backups kept" min={3} max={90} value={schedule.keep} onChange={(v) => setSchedule({ keep: v })} /> daily copies
         <span className="tiny faint">(saved with Save changes)</span>
-      </div>
+      </div>}
       {!data ? (
         <Spinner />
       ) : !data.backups.length ? (
@@ -178,6 +180,21 @@ function NumberInput({ value, onChange, min = 0, max = 100, width = 76, label })
 }
 
 export default function Settings() {
+  const { user } = useAuth()
+  // Someone given only roles or backups (e.g. a custom Admin-based role) sees just those parts.
+  if (!can(user, 'settings.manage'))
+    return (
+      <>
+        <PageHead eyebrow={user.org?.name ?? 'Academy'} title="Settings" />
+        <SubscriptionCard />
+        {can(user, 'roles.manage') && <Roles />}
+        {can(user, 'backups.manage') && <Backups schedule={null} />}
+      </>
+    )
+  return <FullSettings />
+}
+
+function FullSettings() {
   const { data, error, loading, reload } = useApi('/config')
   if (error) return <ErrorBox error={error} onRetry={reload} />
   if (loading || !data) return <Spinner />
@@ -186,7 +203,7 @@ export default function Settings() {
 
 function SettingsForm({ initial }) {
   const toast = useToast()
-  const { refresh } = useAuth()
+  const { user, refresh } = useAuth()
   const [cfg, setCfg] = useState(() => structuredClone(initial))
   const [busy, setBusy] = useState(false)
   const set = (patch) => setCfg((c) => ({ ...c, ...patch }))
@@ -217,11 +234,13 @@ function SettingsForm({ initial }) {
 
   return (
     <>
-      <PageHead eyebrow="Super Admin" title="Settings">
+      <PageHead eyebrow={user.org?.name ?? 'Academy'} title="Settings">
         <button className="btn primary" disabled={busy || badRoles.length > 0 || badDisc || badFace} onClick={save}>
           <Save size={16} /> {busy ? 'Saving…' : 'Save changes'}
         </button>
       </PageHead>
+
+      <SubscriptionCard />
 
       <div className="grid g-2 mb">
         <div className="card stack">
@@ -340,6 +359,8 @@ function SettingsForm({ initial }) {
           <span className="row small" style={{ opacity: cfg.auth.otpLogin ? 1 : 0.5 }}>
             Codes expire after <NumberInput label="SMS code minutes" min={2} max={15} value={cfg.auth.otpMinutes} onChange={(v) => setAuth({ otpMinutes: v })} />minutes
           </span>
+          {hasFeature(user, 'social_login') && (
+            <>
           <label className="row small" style={{ cursor: 'pointer' }}>
             <input type="checkbox" checked={cfg.auth.socialLogin} onChange={(e) => setAuth({ socialLogin: e.target.checked })} style={{ accentColor: '#c8ff2e', width: 16, height: 16 }} />
             Allow sign-in with Google or Apple
@@ -351,9 +372,11 @@ function SettingsForm({ initial }) {
                 : 'Not set up yet: add GOOGLE_CLIENT_ID and/or APPLE_CLIENT_ID to the server settings (see README).'
               : null}
           </div>
+            </>
+          )}
           <label className="row small" style={{ cursor: 'pointer' }}>
             <input type="checkbox" checked={cfg.auth.requireAdminMfa} onChange={(e) => setAuth({ requireAdminMfa: e.target.checked })} style={{ accentColor: '#c8ff2e', width: 16, height: 16 }} />
-            Require two-step sign-in (authenticator app) for Admins and Super Admins
+            Require two-step sign-in (authenticator app) for Admins
           </label>
           <div className="tiny muted">Admins without it are asked to set it up at their next visit. Turn it on for your own account first, in Account & security.</div>
         </div>
@@ -377,9 +400,9 @@ function SettingsForm({ initial }) {
         </div>
       </div>
 
-      <Roles />
+      {can(user, 'roles.manage') && <Roles />}
 
-      <Backups schedule={cfg.backup} setSchedule={(patch) => setCfg((c) => ({ ...c, backup: { ...c.backup, ...patch } }))} />
+      {can(user, 'backups.manage') && <Backups schedule={cfg.backup} setSchedule={(patch) => setCfg((c) => ({ ...c, backup: { ...c.backup, ...patch } }))} />}
 
       <div className="card pad-0 mb">
         <div className="card-head" style={{ padding: '18px 20px 0' }}>

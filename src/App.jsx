@@ -4,9 +4,10 @@ import { AuthProvider, useAuth } from './lib/auth.jsx'
 import { ToastProvider } from './lib/toast.jsx'
 import { I18nProvider } from './lib/i18n.jsx'
 import { Spinner } from './components/ui.jsx'
-import { MANAGE_PERMS, can } from './lib/perm.js'
+import { MANAGE_PERMS, SETTINGS_PERMS, can, hasFeature } from './lib/perm.js'
 import Layout from './components/Layout.jsx'
 import Login from './pages/Login.jsx'
+import { SubscriptionLock } from './components/Subscription.jsx'
 
 // Route-level code splitting keeps the first load small on mobile data.
 const StudentHome = lazy(() => import('./pages/Homes.jsx').then((m) => ({ default: m.StudentHome })))
@@ -28,6 +29,7 @@ const Account = lazy(() => import('./pages/Account.jsx'))
 const MfaRequiredScreen = lazy(() => import('./pages/Account.jsx').then((m) => ({ default: m.MfaRequiredScreen })))
 const Messages = lazy(() => import('./pages/Messages.jsx'))
 const Moderation = lazy(() => import('./pages/Moderation.jsx'))
+const PlatformApp = lazy(() => import('./platform/PlatformApp.jsx'))
 
 function Lazy() {
   return (
@@ -43,11 +45,10 @@ const HOME = {
   coach: CoachHome,
   admin: AcademyDashboard,
   manager: AcademyDashboard,
-  super_admin: AcademyDashboard,
 }
 
-const STAFF = ['coach', 'admin', 'manager', 'super_admin']
-const ADMINS = ['admin', 'super_admin']
+const STAFF = ['coach', 'admin', 'manager']
+const ADMINS = ['admin']
 
 /** Client-side route guard. The API enforces the same rules server-side. */
 function Only({ roles, children }) {
@@ -74,6 +75,15 @@ function AppRoutes() {
   }
   if (!ready) return <Spinner />
   if (!user) return <Login />
+  // The software owner (Super Admin) gets the platform console: academies, plans, subscriptions.
+  if (user.platform)
+    return (
+      <Suspense fallback={<Spinner />}>
+        <PlatformApp />
+      </Suspense>
+    )
+  // The academy's subscription has lapsed or been suspended.
+  if (user.subscription && !user.subscription.usable) return <SubscriptionLock />
   // The academy requires two-step sign-in for admins and this one hasn't set it up yet.
   if (user.mfaSetupRequired)
     return (
@@ -83,7 +93,7 @@ function AppRoutes() {
     )
   // An admin or manager role without the academy dashboard starts on the player list.
   const Home = ['admin', 'manager'].includes(user.role) && !can(user, 'dashboard.academy') ? Players : HOME[user.role]
-  const canModerate = (ADMINS.includes(user.role) && can(user, 'ratings.moderate')) || user.isHeadCoach
+  const canModerate = hasFeature(user, 'moderation') && ((ADMINS.includes(user.role) && can(user, 'ratings.moderate')) || user.isHeadCoach)
 
   return (
     <Routes>
@@ -99,7 +109,7 @@ function AppRoutes() {
         <Route path="reports" element={<Only roles={STAFF}><Perm keys={['reports.view']}><Reports /></Perm></Only>} />
         <Route path="manage" element={<Only roles={[...ADMINS, 'manager']}><Perm keys={MANAGE_PERMS}><Manage /></Perm></Only>} />
         <Route path="audit" element={<Only roles={[...ADMINS, 'manager']}><Perm keys={['audit.view']}><AuditLog /></Perm></Only>} />
-        <Route path="settings" element={<Only roles={['super_admin']}><Settings /></Only>} />
+        <Route path="settings" element={<Only roles={[...ADMINS, 'manager']}><Perm keys={SETTINGS_PERMS}><Settings /></Perm></Only>} />
         <Route path="account" element={<Account />} />
         <Route path="messages" element={<Only roles={['parent', 'coach', ...ADMINS]}><Perm keys={['messages.use']}><Messages /></Perm></Only>} />
         <Route path="review" element={canModerate ? <Moderation /> : <Navigate to="/" replace />} />

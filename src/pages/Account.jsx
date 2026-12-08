@@ -4,6 +4,7 @@ import { Copy, Download, KeyRound, Link2, LockKeyhole, LogOut, ShieldAlert, Shie
 import { api } from '../lib/api.js'
 import { useApi } from '../lib/useApi.js'
 import { useAuth } from '../lib/auth.jsx'
+import { hasFeature } from '../lib/perm.js'
 import { useToast } from '../lib/toast.jsx'
 import { useT } from '../lib/i18n.jsx'
 import { ROLE_LABEL, fmtDate } from '../lib/format.js'
@@ -333,7 +334,7 @@ export default function Account() {
         </div>
       </div>
       <TwoStepCard />
-      <ConnectedCard />
+      {hasFeature(user, 'social_login') && <ConnectedCard />}
       <PasswordCard />
     </div>
   )

@@ -10,7 +10,7 @@ import { ago, fmtDate } from '../lib/format.js'
 import { Avatar, Empty, ErrorBox, Modal, PageHead, Seg, Spinner } from '../components/ui.jsx'
 import { MicButton } from '../components/Voice.jsx'
 
-const ADMINS = ['admin', 'super_admin']
+const ADMINS = ['admin']
 const time = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
 
 function NewThread({ onClose, onCreated }) {

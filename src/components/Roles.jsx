@@ -3,6 +3,8 @@ import { Plus, Save, ShieldCheck, Trash2, Undo2 } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { useApi } from '../lib/useApi.js'
 import { useToast } from '../lib/toast.jsx'
+import { useAuth } from '../lib/auth.jsx'
+import { hasFeature } from '../lib/perm.js'
 import { ROLE_LABEL } from '../lib/format.js'
 import { ErrorBox, Modal, Spinner } from './ui.jsx'
 
@@ -58,9 +60,11 @@ function NewRole({ permissions, roles, onClose, onCreated }) {
   )
 }
 
-/** FR-A06: the Super Admin edits permissions of built-in roles and creates custom ones. */
+/** FR-A06: the academy's Admin edits permissions of built-in roles and creates custom ones. */
 export default function Roles() {
   const toast = useToast()
+  const { user } = useAuth()
+  const customAllowed = hasFeature(user, 'custom_roles')
   const { data, error, reload } = useApi('/roles')
   const [edits, setEdits] = useState({})
   const [creating, setCreating] = useState(false)
@@ -113,12 +117,16 @@ export default function Roles() {
         <h3>
           <ShieldCheck size={18} color="var(--violet)" /> Roles & permissions
         </h3>
-        <button className="btn sm" onClick={() => setCreating(true)}>
-          <Plus size={14} /> New role
-        </button>
+        {customAllowed ? (
+          <button className="btn sm" onClick={() => setCreating(true)}>
+            <Plus size={14} /> New role
+          </button>
+        ) : (
+          <span className="tiny muted">Custom roles are not in your plan</span>
+        )}
       </div>
       <p className="tiny muted" style={{ padding: '6px 20px 0', margin: 0 }}>
-        Each role is based on Player, Parent, Coach, Admin or Manager. The base decides whose records people see; the ticks decide what they can do. “—” means that base role can never have it. Super Admins always have everything. Changes apply at once and are audited.
+        Each role is based on Player, Parent, Coach, Admin or Manager. The base decides whose records people see; the ticks decide what they can do. “—” means that base role can never have it. The built-in Admin always has everything your plan includes and can't be changed; make an Admin-based custom role for a narrower admin. Changes apply at once and are audited.
       </p>
       <div className="table-wrap">
         <table className="table perm-table">
@@ -129,7 +137,7 @@ export default function Roles() {
                 <th key={r.id}>
                   <div>{r.name}</div>
                   <div className="tiny faint" style={{ fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
-                    {r.builtin ? 'built-in' : `${ROLE_LABEL[r.base_role]}-based`} · {r.users} {r.users === 1 ? 'person' : 'people'}
+                    {r.fixed ? 'full access' : r.builtin ? 'built-in' : `${ROLE_LABEL[r.base_role]}-based`} · {r.users} {r.users === 1 ? 'person' : 'people'}
                   </div>
                 </th>
               ))}
@@ -152,7 +160,7 @@ export default function Roles() {
                       {cols.map((r) => (
                         <td key={r.id}>
                           {p.ceiling.includes(r.base_role) ? (
-                            <input type="checkbox" checked={current(r).includes(p.key)} onChange={() => toggle(r, p.key)} aria-label={`${r.name}: ${p.label}`} />
+                            <input type="checkbox" checked={current(r).includes(p.key)} disabled={r.fixed} onChange={() => toggle(r, p.key)} aria-label={`${r.name}: ${p.label}`} />
                           ) : (
                             <span className="na" title={`A ${ROLE_LABEL[r.base_role]} role can't have this`}>—</span>
                           )}

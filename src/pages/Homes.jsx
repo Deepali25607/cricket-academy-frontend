@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { CalendarOff, ChevronLeft, Plus, ScanFace, Send, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../lib/auth.jsx'
+import { hasFeature } from '../lib/perm.js'
 import { api } from '../lib/api.js'
 import { useApi } from '../lib/useApi.js'
 import { useToast } from '../lib/toast.jsx'
@@ -92,7 +93,7 @@ export function ParentHome() {
       )}
 
       <div className="grid g-2 mb">
-        <FaceConsentCard key={`f${active}`} child={child} />
+        {hasFeature(user, 'face') && <FaceConsentCard key={`f${active}`} child={child} />}
         <LeaveCard key={`l${active}`} child={child} />
       </div>
 

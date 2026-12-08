@@ -161,10 +161,10 @@ export default function AcademyDashboard() {
 
       <div className="grid g-2 mb">
         <CheckinsCard rows={data.checkins} faceShare={data.faceShareWeek} />
-        {['admin', 'super_admin'].includes(user.role) ? <LeaveApprovals showEmpty /> : <CalibrationCard c={data.calibration} />}
+        {user.role === 'admin' ? <LeaveApprovals showEmpty /> : <CalibrationCard c={data.calibration} />}
       </div>
 
-      {['admin', 'super_admin'].includes(user.role) && (
+      {user.role === 'admin' && (
         <div className="grid g-2 mb">
           <CalibrationCard c={data.calibration} />
           <EditRequests showEmpty />

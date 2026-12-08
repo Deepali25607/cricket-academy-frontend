@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Mic, MicOff } from 'lucide-react'
 import { SPEECH_LANG, useT } from '../lib/i18n.jsx'
+import { useAuth } from '../lib/auth.jsx'
+import { hasFeature } from '../lib/perm.js'
 
 const Recognition = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
 
@@ -17,7 +19,8 @@ export function MicButton({ value, onChange, disabled, size = 15 }) {
 
   useEffect(() => () => rec.current?.abort(), [])
 
-  if (!Recognition) return null
+  const { user } = useAuth() ?? {}
+  if (!Recognition || !hasFeature(user, 'voice')) return null
 
   function start() {
     const r = new Recognition()

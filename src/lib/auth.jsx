@@ -41,6 +41,13 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  // The academy's subscription lapsed while signed in: reload the session so the lock screen shows.
+  useEffect(() => {
+    const onSubscription = () => refresh()
+    window.addEventListener('auth:subscription', onSubscription)
+    return () => window.removeEventListener('auth:subscription', onSubscription)
+  }, [refresh])
+
   /** Signed in, or a second step is needed: returns { mfaRequired, mfaToken } in that case. */
   const finish = useCallback((data) => {
     if (data.mfaRequired) return data
@@ -49,8 +56,9 @@ export function AuthProvider({ children }) {
     return data
   }, [])
 
+  /** `academy`: the academy's web address, when the same email is used in more than one academy. */
   const login = useCallback(
-    async (email, password) => finish(await api('/auth/login', { method: 'POST', body: { email, password } })),
+    async (email, password, academy) => finish(await api('/auth/login', { method: 'POST', body: { email, password, ...(academy ? { academy } : {}) } })),
     [finish]
   )
   const verifyOtp = useCallback(

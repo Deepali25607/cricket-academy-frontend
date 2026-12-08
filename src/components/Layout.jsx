@@ -19,10 +19,11 @@ import {
 import { useAuth } from '../lib/auth.jsx'
 import { api } from '../lib/api.js'
 import { ROLE_LABEL } from '../lib/format.js'
-import { MANAGE_PERMS, can } from '../lib/perm.js'
+import { MANAGE_PERMS, SETTINGS_PERMS, can, hasFeature } from '../lib/perm.js'
 import { useT, LanguageSwitch } from '../lib/i18n.jsx'
 import { Avatar } from './ui.jsx'
 import OfflineBar from './Offline.jsx'
+import { SubscriptionBanner } from './Subscription.jsx'
 
 // `perm`: shown only to people whose role holds one of these permissions (FR-A06).
 const P = {
@@ -31,6 +32,7 @@ const P = {
   '/review': ['ratings.moderate'],
   '/messages': ['messages.use'],
   '/audit': ['audit.view'],
+  '/settings': SETTINGS_PERMS,
 }
 
 const NAV = {
@@ -66,6 +68,7 @@ const NAV = {
     { to: '/manage', label: 'Manage', icon: UserPlus },
     { to: '/review', label: 'Review', icon: Gavel },
     { to: '/messages', label: 'Messages', icon: MessagesSquare },
+    { to: '/settings', label: 'Settings', icon: Settings, mobile: false },
     { to: '/audit', label: 'Audit Log', icon: History },
     { to: '/notifications', label: 'Inbox', icon: Bell },
   ],
@@ -75,19 +78,7 @@ const NAV = {
     { to: '/leaderboard', label: 'Rankings', icon: Trophy },
     { to: '/reports', label: 'Reports', icon: FileSpreadsheet },
     { to: '/manage', label: 'Manage', icon: UserPlus },
-    { to: '/audit', label: 'Audit Log', icon: History },
-    { to: '/notifications', label: 'Inbox', icon: Bell },
-  ],
-  super_admin: [
-    { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/players', label: 'Players', icon: Users },
-    { to: '/schedule', label: 'Sessions', icon: CalendarDays },
-    { to: '/leaderboard', label: 'Rankings', icon: Trophy },
-    { to: '/reports', label: 'Reports', icon: FileSpreadsheet },
-    { to: '/manage', label: 'Manage', icon: UserPlus },
-    { to: '/review', label: 'Review', icon: Gavel },
-    { to: '/messages', label: 'Messages', icon: MessagesSquare },
-    { to: '/settings', label: 'Settings', icon: Settings },
+    { to: '/settings', label: 'Settings', icon: Settings, mobile: false },
     { to: '/audit', label: 'Audit Log', icon: History },
     { to: '/notifications', label: 'Inbox', icon: Bell },
   ],
@@ -130,7 +121,9 @@ export default function Layout() {
   const location = useLocation()
   const [unread, setUnread] = useState(0)
   const [msgs, setMsgs] = useState(0)
-  const items = (NAV[user.role] ?? []).filter((i) => (i.headCoach ? user.isHeadCoach : !P[i.to] || can(user, ...P[i.to])))
+  const items = (NAV[user.role] ?? []).filter((i) =>
+    i.headCoach ? user.isHeadCoach && hasFeature(user, 'moderation') : !P[i.to] || can(user, ...P[i.to])
+  )
   const hasMessages = items.some((i) => i.to === '/messages')
 
   useEffect(() => {
@@ -218,6 +211,7 @@ export default function Layout() {
 
       <main className="main">
         <OfflineBar />
+        <SubscriptionBanner />
         <Outlet />
       </main>
 

@@ -6,6 +6,7 @@ import { overlaySession, queued } from '../lib/offline.js'
 import { api } from '../lib/api.js'
 import { useApi } from '../lib/useApi.js'
 import { useAuth } from '../lib/auth.jsx'
+import { hasFeature } from '../lib/perm.js'
 import { useToast } from '../lib/toast.jsx'
 import { CATS, PLAYING_ROLE, cap, fmtDay, fmtTime, todayStr } from '../lib/format.js'
 import { Avatar, Delta, Empty, ErrorBox, Modal, Spinner } from '../components/ui.jsx'
@@ -19,7 +20,7 @@ const STATUSES = [
   { value: 'leave', label: 'Leave' },
 ]
 const RATE_COLORS = { 1: '#ff4d6d', 2: '#ff8a4c', 3: '#ffb020', 4: '#9be22d', 5: '#c8ff2e' }
-const ADMIN_ROLES = ['admin', 'super_admin']
+const ADMIN_ROLES = ['admin']
 const FACE_METHODS = { face: 'Face check-in', face_guest: 'Face check-in · guest', group_face: 'Group scan', kiosk: 'Kiosk' }
 const isFace = (m) => m in FACE_METHODS
 const clock = (iso) => (iso ? fmtTime(new Date(iso).toTimeString().slice(0, 5)) : '')
@@ -106,7 +107,7 @@ function Attendance({ data, onSaved, onLive }) {
     }
   }
 
-  const canFace = data.faceEnabled && isToday && !locked
+  const canFace = data.faceEnabled && hasFeature(user, 'face') && isToday && !locked
   const canCheckOut = isToday && !locked && navigator.onLine !== false
   const inNotOut = data.students.filter((s) => ['present', 'late'].includes(s.attendance?.status) && !s.attendance.check_out_at && !s.attendance.pending)
 

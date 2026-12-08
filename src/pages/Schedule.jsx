@@ -8,8 +8,8 @@ import { useToast } from '../lib/toast.jsx'
 import { CATS, DISCIPLINES, addDaysStr, cap, fmtDate, fmtTime, todayStr } from '../lib/format.js'
 import { Empty, ErrorBox, Modal, PageHead, Spinner } from '../components/ui.jsx'
 
-const CAN_CREATE = ['coach', 'admin', 'super_admin']
-const CAN_OPEN = ['coach', 'admin', 'manager', 'super_admin']
+const CAN_CREATE = ['coach', 'admin']
+const CAN_OPEN = ['coach', 'admin', 'manager']
 
 function NewSession({ onClose, onCreated }) {
   const toast = useToast()

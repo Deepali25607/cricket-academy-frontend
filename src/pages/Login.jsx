@@ -1,6 +1,6 @@
 import { LanguageSwitch, useT } from '../lib/i18n.jsx'
 import { useEffect, useState } from 'react'
-import { Activity, ArrowLeft, BarChart3, Crown, GraduationCap, KeyRound, Shield, ShieldCheck, Smartphone, Users, Zap } from 'lucide-react'
+import { Activity, ArrowLeft, BarChart3, Building2, Crown, GraduationCap, KeyRound, Shield, ShieldCheck, Smartphone, Users, Zap } from 'lucide-react'
 import { useAuth } from '../lib/auth.jsx'
 import { api } from '../lib/api.js'
 import { BrandMark } from '../components/Layout.jsx'
@@ -14,6 +14,11 @@ const DEMOS = [
   { role: 'Admin', email: 'admin@academy.test', icon: Shield },
   { role: 'Manager', email: 'manager@academy.test', icon: BarChart3 },
   { role: 'Super Admin', email: 'superadmin@academy.test', icon: Crown },
+]
+// Other demo academies: one on a Standard trial, one whose Basic plan has lapsed.
+const MORE_DEMOS = [
+  { role: 'Eden Strikers (trial)', email: 'admin@edenstrikers.test' },
+  { role: "Lord's Juniors (lapsed)", email: 'admin@lordsjuniors.test' },
 ]
 const DEMO_PASSWORD = 'Cricket@123'
 const SHOW_DEMOS = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_LOGINS === 'true'
@@ -205,19 +210,24 @@ export default function Login() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [mfaToken, setMfaToken] = useState(null)
+  // The same email and password open accounts in more than one academy: ask which one.
+  const [choice, setChoice] = useState(null)
 
-  async function submit(e, creds) {
+  async function submit(e, creds, academy) {
     e?.preventDefault()
     setBusy(true)
     setError('')
+    const c = creds ?? choice?.creds ?? { email, password }
     try {
-      const r = await login(creds?.email ?? email, creds?.password ?? password)
+      const r = await login(c.email, c.password, academy)
+      setChoice(null)
       if (r.mfaRequired) {
         setMfaToken(r.mfaToken)
         setBusy(false)
       }
     } catch (err) {
-      setError(err.message)
+      if (err.code === 'choose_academy') setChoice({ creds: c, academies: err.academies ?? [] })
+      else setError(err.message)
       setBusy(false)
     }
   }
@@ -257,7 +267,21 @@ export default function Login() {
             <h1 style={{ margin: 0 }}>{mfaToken ? t('One more step') : t('Sign in')}</h1>
             <LanguageSwitch compact />
           </div>
-          {mfaToken ? (
+          {choice ? (
+            <div className="stack">
+              <p className="small muted" style={{ margin: 0 }}>{t('This email is used in more than one academy. Choose the academy to sign in to.')}</p>
+              {choice.academies.map((a) => (
+                <button key={a.slug} className="list-item" style={{ cursor: 'pointer', textAlign: 'left' }} disabled={busy} onClick={() => submit(null, null, a.slug)}>
+                  <Building2 size={18} color="var(--lime)" />
+                  <div className="grow">
+                    <b>{a.name}</b>
+                    <div className="tiny faint">{a.slug}</div>
+                  </div>
+                </button>
+              ))}
+              <button className="btn ghost" onClick={() => setChoice(null)}>{t('Back')}</button>
+            </div>
+          ) : mfaToken ? (
             <MfaStep mfaToken={mfaToken} onBack={() => { setMfaToken(null); setPassword('') }} />
           ) : (
           <>
@@ -315,6 +339,13 @@ export default function Login() {
                   <button key={d.email} className="demo-btn" disabled={busy} onClick={() => submit(null, { email: d.email, password: DEMO_PASSWORD })}>
                     <d.icon size={18} />
                     {d.role}
+                  </button>
+                ))}
+              </div>
+              <div className="row wrap" style={{ gap: 6, marginTop: 10 }}>
+                {MORE_DEMOS.map((d) => (
+                  <button key={d.email} className="btn ghost sm" disabled={busy} onClick={() => submit(null, { email: d.email, password: DEMO_PASSWORD })}>
+                    <Building2 size={13} /> {d.role}
                   </button>
                 ))}
               </div>

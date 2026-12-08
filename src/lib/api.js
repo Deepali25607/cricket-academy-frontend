@@ -23,13 +23,16 @@ function handleUnauthorized(path, status, code) {
   }
   // The academy now requires two-step sign-in for this admin: show the setup screen.
   if (status === 403 && code === 'mfa_setup_required') window.dispatchEvent(new Event('auth:mfa-required'))
+  // The academy's subscription has lapsed or been suspended: show the lock screen.
+  if (status === 402 && code === 'subscription_inactive') window.dispatchEvent(new Event('auth:subscription'))
 }
 
-/** Cache key per signed-in user, so one device shared by two people never mixes their data. */
+/** Cache key per academy and user, so one device shared by two people never mixes their data. */
 function cacheKey(path) {
   try {
-    const uid = JSON.parse(atob(getToken().split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).uid
-    return `${uid}:${path}`
+    const p = JSON.parse(atob(getToken().split('.')[0].replace(/-/g, '+').replace(/_/g, '/')))
+    if (p.uid == null) return null
+    return `${p.o ?? 0}:${p.uid}:${path}`
   } catch {
     return null
   }
@@ -67,7 +70,8 @@ export async function api(path, { method = 'GET', body, offline } = {}) {
   }
   const data = await res.json().catch(() => ({}))
   handleUnauthorized(path, res.status, data.code)
-  if (!res.ok) throw new ApiError(data.error || `Request failed (${res.status})`, res.status, data.code)
+  // Extra fields (e.g. the academies to choose from at sign-in) travel on the error.
+  if (!res.ok) throw Object.assign(new ApiError(data.error || `Request failed (${res.status})`, res.status, data.code), { academies: data.academies })
   if (method === 'GET' && CACHEABLE(path) && cacheKey(path)) cachePut(cacheKey(path), data)
   return data
 }
@@ -81,10 +85,10 @@ export async function download(path) {
   } catch {
     throw new ApiError('Cannot reach the server. Check your connection.', 0)
   }
-  handleUnauthorized(path, res.status)
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
-    throw new ApiError(data.error || `Download failed (${res.status})`, res.status)
+    handleUnauthorized(path, res.status, data.code)
+    throw new ApiError(data.error || `Download failed (${res.status})`, res.status, data.code)
   }
   const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'download'
   const url = URL.createObjectURL(await res.blob())
@@ -111,9 +115,9 @@ export function upload(path, formData, onProgress) {
       } catch {
         /* non-JSON response */
       }
-      handleUnauthorized(path, xhr.status)
+      handleUnauthorized(path, xhr.status, data.code)
       if (xhr.status >= 200 && xhr.status < 300) resolve(data)
-      else reject(new ApiError(data.error || `Upload failed (${xhr.status})`, xhr.status))
+      else reject(new ApiError(data.error || `Upload failed (${xhr.status})`, xhr.status, data.code))
     }
     xhr.onerror = () => reject(new ApiError('Upload interrupted. Check your connection and try again.', 0))
     xhr.send(formData)

@@ -5,7 +5,7 @@ import { useApi } from '../lib/useApi.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useToast } from '../lib/toast.jsx'
 import { PLAYING_ROLE, ROLE_LABEL, ago, cap } from '../lib/format.js'
-import { can } from '../lib/perm.js'
+import { can, hasFeature } from '../lib/perm.js'
 import { Avatar, Empty, ErrorBox, Modal, PageHead, Seg, Spinner } from '../components/ui.jsx'
 
 function Credentials({ list, onClose }) {
@@ -371,7 +371,9 @@ function Staff({ onCreated }) {
   const branches = (branchList.data?.branches ?? []).filter((b) => b.active)
   const [f, setF] = useState({ name: '', email: '', mobile: '', role: 'coach', specialization: 'batting', branch_id: '', customRoleId: '' })
   const [busy, setBusy] = useState(false)
-  const roles = user.role === 'super_admin' ? ['coach', 'admin', 'manager', 'super_admin'] : ['coach', 'admin', 'manager']
+  // Only the academy's owner-level Admin (who can manage roles) adds or changes other Admins.
+  const owner = can(user, 'roles.manage')
+  const roles = owner ? ['coach', 'admin', 'manager'] : ['coach', 'manager']
 
   async function submit(e) {
     e.preventDefault()
@@ -406,8 +408,8 @@ function Staff({ onCreated }) {
       () => api(`/roles/assign/${u.id}`, { method: 'PATCH', body: { customRoleId: id ? Number(id) : null } }),
       id ? `${u.name} is now ${customRoles.find((r) => r.id === Number(id))?.name}` : `${u.name} is back to plain ${ROLE_LABEL[u.role]}`
     )
-  // Only a Super Admin changes an admin's role; nobody changes their own.
-  const canSetRole = (u) => u.id !== user.id && u.role !== 'super_admin' && (u.role !== 'admin' || user.role === 'super_admin')
+  // Only the owner-level Admin changes an admin's role; nobody changes their own.
+  const canSetRole = (u) => u.id !== user.id && (u.role !== 'admin' || owner)
   const resetMfa = (u) =>
     window.confirm(`Turn off two-step sign-in for ${u.name}? Only do this after checking who is asking, e.g. they lost their phone.`) &&
     act(() => api(`/users/${u.id}/mfa-reset`, { method: 'POST' }), `Two-step sign-in reset for ${u.name}`)
@@ -434,7 +436,7 @@ function Staff({ onCreated }) {
             {roles.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
           </select>
         </Field>
-        {rolesFor(f.role).length > 0 && (f.role !== 'admin' || user.role === 'super_admin') && (
+        {rolesFor(f.role).length > 0 && (f.role !== 'admin' || owner) && (
           <Field label="Permissions" id="s-crole">
             <select id="s-crole" className="input" value={f.customRoleId} onChange={(e) => setF({ ...f, customRoleId: e.target.value })}>
               <option value="">Standard {ROLE_LABEL[f.role]}</option>
@@ -497,12 +499,12 @@ function Staff({ onCreated }) {
                     </td>
                     <td className="small muted">{u.last_login ? ago(u.last_login) : 'Never'}</td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      {u.mfa && u.id !== user.id && (!['admin', 'super_admin'].includes(u.role) || user.role === 'super_admin') ? (
+                      {u.mfa && u.id !== user.id && (u.role !== 'admin' || owner) ? (
                         <button className="btn ghost sm" onClick={() => resetMfa(u)} title="Reset two-step sign-in" aria-label={`Reset two-step sign-in for ${u.name}`} style={{ marginRight: 6 }}>
                           <KeyRound size={13} /> Reset
                         </button>
                       ) : null}
-                      {u.id !== user.id && (u.role !== 'super_admin' || user.role === 'super_admin') && (
+                      {u.id !== user.id && (u.role !== 'admin' || owner) && (
                         <button className={`btn sm ${u.status === 'active' ? 'danger' : ''}`} onClick={() => setStatus(u, u.status === 'active' ? 'inactive' : 'active')}>
                           {u.status === 'active' ? 'Deactivate' : 'Reactivate'}
                         </button>
@@ -622,12 +624,12 @@ const TABS = [
   { value: 'staff', label: 'Staff', perm: 'staff.manage' },
   { value: 'announce', label: 'Announcements', perm: 'announcements.send' },
   { value: 'branches', label: 'Branches', perm: 'branches.manage' },
-  { value: 'kiosks', label: 'Kiosks', perm: 'branches.manage' },
+  { value: 'kiosks', label: 'Kiosks', perm: 'branches.manage', feature: 'kiosk' },
 ]
 
 export default function Manage() {
   const { user } = useAuth()
-  const tabs = TABS.filter((t) => can(user, t.perm))
+  const tabs = TABS.filter((t) => can(user, t.perm) && (!t.feature || hasFeature(user, t.feature)))
   const [picked, setTab] = useState(null)
   const tab = tabs.some((t) => t.value === picked) ? picked : tabs[0]?.value
   const [creds, setCreds] = useState(null)

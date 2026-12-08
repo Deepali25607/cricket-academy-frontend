@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { api, download, upload } from '../lib/api.js'
 import { EnrollModal, FaceStatusPill } from '../components/Face.jsx'
+import { can, hasFeature } from '../lib/perm.js'
 import { useApi } from '../lib/useApi.js'
 import { useToast } from '../lib/toast.jsx'
 import { CATS, DISCIPLINES, PLAYING_ROLE, ago, cap, fileSize, fmtDate, pct, todayStr, addDaysStr } from '../lib/format.js'
@@ -531,7 +532,7 @@ function FaceStrip({ p, viewer }) {
   const { data, reload } = useApi(`/face/status?studentIds=${p.student.id}`)
   const [enrolling, setEnrolling] = useState(false)
   const st = data?.statuses?.[p.student.id]
-  const canDelete = ['admin', 'super_admin'].includes(viewer.role)
+  const canDelete = viewer.role === 'admin'
   const blocked = st && ['consent_pending', 'consent_withdrawn'].includes(st.status)
 
   async function remove() {
@@ -597,8 +598,8 @@ export default function PlayerProfile({ studentId, viewer }) {
   if (error) return <ErrorBox error={error} onRetry={reload} />
   if (!p) return null
   const quiet = () => reload(true)
-  const canUpload = ['coach', 'super_admin'].includes(viewer.role)
-  const canEnroll = ['coach', 'admin', 'super_admin'].includes(viewer.role)
+  const canUpload = ['coach', 'admin'].includes(viewer.role) && can(viewer, 'videos.upload')
+  const canEnroll = ['coach', 'admin'].includes(viewer.role) && hasFeature(viewer, 'face')
 
   return (
     <div className="stack" style={{ gap: 18 }}>

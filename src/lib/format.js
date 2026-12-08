@@ -14,7 +14,7 @@ export const ROLE_LABEL = {
   coach: 'Coach',
   admin: 'Admin',
   manager: 'Manager',
-  super_admin: 'Super Admin',
+  super_admin: 'Platform owner',
 }
 
 export const PLAYING_ROLE = {

@@ -13,7 +13,7 @@ const CATEGORIES = [
   { value: 'fielding', label: 'Fielding' },
   { value: 'improvement', label: 'Most improved' },
 ]
-const STAFF = ['coach', 'admin', 'manager', 'super_admin']
+const STAFF = ['coach', 'admin', 'manager']
 
 const fmtVal = (cat, v) => (cat === 'improvement' ? `${v > 0 ? '+' : ''}${v.toFixed(1)}` : `${Math.round(v)}%`)
 
