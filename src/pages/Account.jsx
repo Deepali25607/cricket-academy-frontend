@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { Copy, Download, KeyRound, Link2, LockKeyhole, LogOut, ShieldAlert, ShieldCheck, Smartphone, Unlink } from 'lucide-react'
-import { api } from '../lib/api.js'
+import { api, setToken } from '../lib/api.js'
 import { useApi } from '../lib/useApi.js'
 import { useAuth } from '../lib/auth.jsx'
 import { hasFeature } from '../lib/perm.js'
@@ -274,7 +274,9 @@ function PasswordCard() {
     if (form.newPassword !== form.confirm) return toast(t('The new passwords do not match'), 'err')
     setBusy(true)
     try {
-      await api('/auth/change-password', { method: 'POST', body: form })
+      // Other devices are signed out; keep this one signed in with the fresh session.
+      const r = await api('/auth/change-password', { method: 'POST', body: form })
+      if (r.token) setToken(r.token)
       toast(t('Password changed'))
       setForm({ currentPassword: '', newPassword: '', confirm: '' })
     } catch (err) {

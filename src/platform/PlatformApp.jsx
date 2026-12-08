@@ -16,7 +16,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useAuth } from '../lib/auth.jsx'
-import { api } from '../lib/api.js'
+import { api, setToken } from '../lib/api.js'
 import { useApi } from '../lib/useApi.js'
 import { useToast } from '../lib/toast.jsx'
 import { ago, fmtDate } from '../lib/format.js'
@@ -325,7 +325,8 @@ function PlatformSettings() {
     e.preventDefault()
     setBusy(true)
     try {
-      await api('/auth/change-password', { method: 'POST', body: pw })
+      const r = await api('/auth/change-password', { method: 'POST', body: pw })
+      if (r.token) setToken(r.token)
       toast('Password changed')
       setPw({ currentPassword: '', newPassword: '' })
     } catch (err) {
