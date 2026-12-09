@@ -360,6 +360,69 @@ function Batches() {
   )
 }
 
+const SPECIALIZATIONS = ['batting', 'bowling', 'fielding', 'fitness']
+
+/** Edit a staff member's name, contact details and, for coaches, their coaching profile. */
+function EditStaff({ member, onClose, onSaved }) {
+  const toast = useToast()
+  const isCoach = member.role === 'coach'
+  const [f, setF] = useState({
+    name: member.name,
+    email: member.email,
+    mobile: member.mobile ?? '',
+    specialization: member.specialization ?? '',
+    certifications: member.certifications ?? '',
+    experience_years: member.experience_years ?? '',
+  })
+  const [busy, setBusy] = useState(false)
+  const set = (patch) => setF((x) => ({ ...x, ...patch }))
+
+  async function submit(e) {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      const body = isCoach ? f : { name: f.name, email: f.email, mobile: f.mobile }
+      await api(`/users/${member.id}`, { method: 'PATCH', body })
+      toast(`${f.name} updated`)
+      onSaved()
+    } catch (err) {
+      toast(err.message, 'err')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal title={`Edit ${member.name}`} onClose={onClose} width={560}>
+      <form className="stack" onSubmit={submit}>
+        <div className="grid g-2" style={{ gap: 12 }}>
+          <Field label="Name" id="es-name"><input id="es-name" className="input" required value={f.name} onChange={(e) => set({ name: e.target.value })} /></Field>
+          <Field label="Email (sign-in)" id="es-email"><input id="es-email" type="email" className="input" required value={f.email} onChange={(e) => set({ email: e.target.value })} /></Field>
+          <Field label="Mobile" id="es-mob"><input id="es-mob" className="input" value={f.mobile} onChange={(e) => set({ mobile: e.target.value })} /></Field>
+          {isCoach && (
+            <>
+              <Field label="Specialization" id="es-spec">
+                <select id="es-spec" className="input" value={f.specialization} onChange={(e) => set({ specialization: e.target.value })}>
+                  <option value="">—</option>
+                  {SPECIALIZATIONS.map((s) => <option key={s} value={s}>{cap(s)}</option>)}
+                  {f.specialization && !SPECIALIZATIONS.includes(f.specialization) && <option value={f.specialization}>{f.specialization}</option>}
+                </select>
+              </Field>
+              <Field label="Experience (years)" id="es-exp"><input id="es-exp" type="number" min={0} max={60} className="input" value={f.experience_years} onChange={(e) => set({ experience_years: e.target.value })} /></Field>
+              <Field label="Certifications" id="es-cert"><input id="es-cert" className="input" placeholder="e.g. BCCI Level 1" value={f.certifications} onChange={(e) => set({ certifications: e.target.value })} /></Field>
+            </>
+          )}
+        </div>
+        <div className="tiny muted">Role, permissions, branch and Head Coach are changed in the staff list.</div>
+        <div className="row" style={{ justifyContent: 'flex-end' }}>
+          <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
+          <button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
 function Staff({ onCreated }) {
   const { user } = useAuth()
   const toast = useToast()
@@ -371,6 +434,7 @@ function Staff({ onCreated }) {
   const branches = (branchList.data?.branches ?? []).filter((b) => b.active)
   const [f, setF] = useState({ name: '', email: '', mobile: '', role: 'coach', specialization: 'batting', branch_id: '', customRoleId: '' })
   const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState(null)
   // Only the academy's owner-level Admin (who can manage roles) adds or changes other Admins.
   const owner = can(user, 'roles.manage')
   const roles = owner ? ['coach', 'admin', 'manager'] : ['coach', 'manager']
@@ -455,7 +519,7 @@ function Staff({ onCreated }) {
         {f.role === 'coach' && (
           <Field label="Specialization" id="s-spec">
             <select id="s-spec" className="input" value={f.specialization} onChange={(e) => setF({ ...f, specialization: e.target.value })}>
-              {['batting', 'bowling', 'fielding', 'fitness'].map((s) => <option key={s} value={s}>{cap(s)}</option>)}
+              {SPECIALIZATIONS.map((s) => <option key={s} value={s}>{cap(s)}</option>)}
             </select>
           </Field>
         )}
@@ -465,11 +529,11 @@ function Staff({ onCreated }) {
         {users.loading ? <Spinner /> : users.error ? <ErrorBox error={users.error} onRetry={users.reload} /> : (
           <div className="table-wrap" style={{ maxHeight: 560, overflowY: 'auto' }}>
             <table className="table">
-              <thead><tr><th>User</th><th>Role</th><th>Scope</th><th>Last login</th><th /></tr></thead>
+              <thead><tr><th>User</th><th>Role</th><th>Scope</th><th className="sticky-end" aria-label="Actions" /></tr></thead>
               <tbody>
                 {users.data.users.filter((u) => !['student', 'parent'].includes(u.role)).map((u) => (
                   <tr key={u.id} style={{ opacity: u.status === 'active' ? 1 : 0.5 }}>
-                    <td><div className="row"><Avatar name={u.name} size={30} /><div><b>{u.name}</b><div className="tiny muted">{u.email}</div></div></div></td>
+                    <td><div className="row"><Avatar name={u.name} size={30} /><div><b>{u.name}</b><div className="tiny muted">{u.email}</div><div className="tiny faint">Last login: {u.last_login ? ago(u.last_login) : 'never'}</div></div></div></td>
                     <td>
                       <div className="row wrap" style={{ gap: 4 }}>
                         {rolesFor(u.role).length > 0 && canSetRole(u) ? (
@@ -497,13 +561,17 @@ function Staff({ onCreated }) {
                         <span className="muted">Whole academy</span>
                       )}
                     </td>
-                    <td className="small muted">{u.last_login ? ago(u.last_login) : 'Never'}</td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <td className="sticky-end">
                       {u.mfa && u.id !== user.id && (u.role !== 'admin' || owner) ? (
                         <button className="btn ghost sm" onClick={() => resetMfa(u)} title="Reset two-step sign-in" aria-label={`Reset two-step sign-in for ${u.name}`} style={{ marginRight: 6 }}>
                           <KeyRound size={13} /> Reset
                         </button>
                       ) : null}
+                      {(u.role !== 'admin' || owner) && (
+                        <button className="btn sm" onClick={() => setEditing(u)} aria-label={`Edit ${u.name}`} title="Edit" style={{ marginRight: 6, padding: '7px 9px', verticalAlign: 'middle' }}>
+                          <Pencil size={14} />
+                        </button>
+                      )}
                       {u.id !== user.id && (u.role !== 'admin' || owner) && (
                         <button className={`btn sm ${u.status === 'active' ? 'danger' : ''}`} onClick={() => setStatus(u, u.status === 'active' ? 'inactive' : 'active')}>
                           {u.status === 'active' ? 'Deactivate' : 'Reactivate'}
@@ -517,6 +585,16 @@ function Staff({ onCreated }) {
           </div>
         )}
       </div>
+      {editing && (
+        <EditStaff
+          member={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
+            users.reload(true)
+          }}
+        />
+      )}
     </div>
   )
 }

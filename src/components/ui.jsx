@@ -1,7 +1,23 @@
 import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowDownRight, ArrowUpRight, Minus, X } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Eye, EyeOff, Minus, X } from 'lucide-react'
 import { avatarColor, initials, tone } from '../lib/format.js'
+import { useT } from '../lib/i18n.jsx'
+
+/** Password field with a show/hide button. Takes the same props as an <input>. */
+export function PasswordInput({ className = 'input', ...props }) {
+  const { t } = useT()
+  const [shown, setShown] = useState(false)
+  const label = t(shown ? 'Hide password' : 'Show password')
+  return (
+    <div className="pw-wrap">
+      <input {...props} className={className} type={shown ? 'text' : 'password'} />
+      <button type="button" className="pw-toggle" onClick={() => setShown((s) => !s)} aria-label={label} aria-pressed={shown} title={label}>
+        {shown ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+    </div>
+  )
+}
 
 export function ScoreRing({ value, size = 120, stroke = 10, color, label, sublabel, animate = true }) {
   const id = useId()

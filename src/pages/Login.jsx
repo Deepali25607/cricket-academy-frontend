@@ -4,7 +4,7 @@ import { Activity, ArrowLeft, BarChart3, Building2, Crown, GraduationCap, KeyRou
 import { useAuth } from '../lib/auth.jsx'
 import { api } from '../lib/api.js'
 import { BrandMark } from '../components/Layout.jsx'
-import { Seg } from '../components/ui.jsx'
+import { PasswordInput, Seg } from '../components/ui.jsx'
 import { SocialButtons } from '../components/Social.jsx'
 
 const DEMOS = [
@@ -312,7 +312,7 @@ export default function Login() {
             </div>
             <div className="field">
               <label htmlFor="pw">{t('Password')}</label>
-              <input id="pw" className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <PasswordInput id="pw" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
             {error && (
               <div className="alert err small" role="alert">

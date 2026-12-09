@@ -8,7 +8,7 @@ import { hasFeature } from '../lib/perm.js'
 import { useToast } from '../lib/toast.jsx'
 import { useT } from '../lib/i18n.jsx'
 import { ROLE_LABEL, fmtDate } from '../lib/format.js'
-import { Avatar, Modal, PageHead, Spinner } from '../components/ui.jsx'
+import { Avatar, Modal, PageHead, PasswordInput, Spinner } from '../components/ui.jsx'
 import { AppleButton, GoogleButton } from '../components/Social.jsx'
 import { BrandMark } from '../components/Layout.jsx'
 
@@ -180,7 +180,7 @@ function TwoStepCard() {
           <form className="stack" onSubmit={disable}>
             <div className="field">
               <label htmlFor="pw-off">{t('Confirm your password')}</label>
-              <input id="pw-off" type="password" className="input" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <PasswordInput id="pw-off" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
             <button className="btn danger">{t('Turn off')}</button>
           </form>
@@ -295,16 +295,16 @@ function PasswordCard() {
       </div>
       <div className="field">
         <label htmlFor="cp">{t('Current password')}</label>
-        <input id="cp" type="password" className="input" autoComplete="current-password" value={form.currentPassword} onChange={set('currentPassword')} required />
+        <PasswordInput id="cp" className="input" autoComplete="current-password" value={form.currentPassword} onChange={set('currentPassword')} required />
       </div>
       <div className="grid g-2" style={{ gap: 12 }}>
         <div className="field">
           <label htmlFor="np">{t('New password')}</label>
-          <input id="np" type="password" className="input" autoComplete="new-password" minLength={8} value={form.newPassword} onChange={set('newPassword')} required />
+          <PasswordInput id="np" className="input" autoComplete="new-password" minLength={8} value={form.newPassword} onChange={set('newPassword')} required />
         </div>
         <div className="field">
           <label htmlFor="np2">{t('Repeat new password')}</label>
-          <input id="np2" type="password" className="input" autoComplete="new-password" minLength={8} value={form.confirm} onChange={set('confirm')} required />
+          <PasswordInput id="np2" className="input" autoComplete="new-password" minLength={8} value={form.confirm} onChange={set('confirm')} required />
         </div>
       </div>
       <button className="btn" disabled={busy} style={{ alignSelf: 'flex-start' }}>

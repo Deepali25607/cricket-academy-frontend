@@ -5,7 +5,7 @@ import { useApi } from '../lib/useApi.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useToast } from '../lib/toast.jsx'
 import { CATS, PLAYING_ROLE, ago, fileSize } from '../lib/format.js'
-import { Empty, ErrorBox, Modal, PageHead, Spinner } from '../components/ui.jsx'
+import { Empty, ErrorBox, Modal, PageHead, PasswordInput, Spinner } from '../components/ui.jsx'
 import Roles from '../components/Roles.jsx'
 import { SubscriptionCard } from '../components/Subscription.jsx'
 import { can, hasFeature } from '../lib/perm.js'
@@ -159,7 +159,7 @@ function Backups({ schedule, setSchedule }) {
             <div className="small muted">A copy of today’s data is saved first, so you can undo this by restoring that copy.</div>
             <div className="field">
               <label htmlFor="rs-pw">Your password</label>
-              <input id="rs-pw" type="password" className="input" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <PasswordInput id="rs-pw" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
             <button className="btn danger" disabled={busy}>
               <RotateCcw size={15} /> {busy ? 'Restoring…' : 'Restore backup'}

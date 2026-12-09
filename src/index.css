@@ -648,6 +648,44 @@ textarea.input {
   border-color: var(--lime);
   box-shadow: 0 0 0 3px rgba(200, 255, 46, 0.15);
 }
+/* Row actions stay in view when a wide table scrolls sideways. */
+.table .sticky-end {
+  position: sticky;
+  right: 0;
+  background: var(--surface);
+  white-space: nowrap;
+  text-align: right;
+}
+.pw-wrap {
+  position: relative;
+}
+.pw-wrap .input {
+  padding-right: 46px;
+}
+.pw-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pw-toggle:hover,
+.pw-toggle:focus-visible {
+  color: var(--lime);
+  background: rgba(255, 255, 255, 0.06);
+}
+.pw-toggle:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+}
 textarea.input {
   resize: vertical;
   min-height: 70px;

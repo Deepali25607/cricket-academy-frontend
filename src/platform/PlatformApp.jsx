@@ -21,7 +21,7 @@ import { useApi } from '../lib/useApi.js'
 import { useToast } from '../lib/toast.jsx'
 import { ago, fmtDate } from '../lib/format.js'
 import { EVENT_LABEL, money } from '../lib/plans.js'
-import { Avatar, Empty, ErrorBox, PageHead, Spinner, Stat } from '../components/ui.jsx'
+import { Avatar, Empty, ErrorBox, PageHead, PasswordInput, Spinner, Stat } from '../components/ui.jsx'
 import { BrandMark } from '../components/Layout.jsx'
 import { StatusPill } from '../components/Subscription.jsx'
 import { AcademyDetail, AcademyList } from './Academies.jsx'
@@ -371,11 +371,11 @@ function PlatformSettings() {
           </div>
           <div className="field">
             <label htmlFor="pw-cur">Current password</label>
-            <input id="pw-cur" type="password" className="input" autoComplete="current-password" value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} required />
+            <PasswordInput id="pw-cur" autoComplete="current-password" value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} required />
           </div>
           <div className="field">
             <label htmlFor="pw-new">New password (10+ characters)</label>
-            <input id="pw-new" type="password" className="input" autoComplete="new-password" minLength={10} value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} required />
+            <PasswordInput id="pw-new" autoComplete="new-password" minLength={10} value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} required />
           </div>
           <button className="btn" disabled={busy}>
             <KeyRound size={15} /> Change password
